@@ -432,7 +432,10 @@ def generate_visual_benchmark() -> None:
         sys.path.insert(0, str(ROOT))
     from visual_benchmark import build_report
 
-    build_report.write_artifacts()
+    try:
+        build_report.write_artifacts()
+    except build_report.AuditStaleError as error:
+        print(f"Skipped publication figures: {error}", file=sys.stderr)
 
 
 def run(mode: str, engine: str, top_k: int) -> None:

@@ -1,0 +1,11 @@
+{
+  "description": "Hashes of the saved Week 6 replay inputs used for the Week 7 manual audit.",
+  "files": {
+    "results/week6_large_context_results.csv": "a9eaf4a49c0315c643058dd74ebd13223992c1e43597c200ec8823fadca19ede",
+    "results/week6_rag_results.csv": "ad304fc060307dfd72c91e3c0e19cdbcd4d230e2099a34f40a253af8a65d801d",
+    "results/week6_selective_memory_results.csv": "cc3802ff9d8f56d4f22e86fb3e090d71475de9ec02f986676449a165fd84a574",
+    "results/week6_large_raw.json": "8b0c3df945e7b18561e580eb86c189988421a13e8c46c13703c13ef2d2ef9fa8",
+    "results/week6_rag_raw.json": "998d95a3fc154789a56e145e1aa4daa6b28fd34966afd748b771d161da901d23",
+    "results/week6_selective_raw.json": "24fc9e9c12a515262d13386b578ee1094a485d6e07baaafdbbe6536c0bae23fb"
+  }
+}

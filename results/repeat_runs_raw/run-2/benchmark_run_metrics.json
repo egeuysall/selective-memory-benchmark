@@ -1,0 +1,29 @@
+{
+  "recorded_at": "2026-08-15T19:19:32.957684+00:00",
+  "engine": "codex",
+  "mode": "all",
+  "top_k": 5,
+  "conditions": {
+    "large": {
+      "wall_seconds": 216.349,
+      "engine": "codex",
+      "top_k": 5,
+      "recorded_at": "2026-08-15T19:19:32.957684+00:00",
+      "source": "benchmark runner"
+    },
+    "rag": {
+      "wall_seconds": 200.947,
+      "engine": "codex",
+      "top_k": 5,
+      "recorded_at": "2026-08-15T19:19:32.957684+00:00",
+      "source": "benchmark runner"
+    },
+    "selective": {
+      "wall_seconds": 211.23,
+      "engine": "codex",
+      "top_k": 5,
+      "recorded_at": "2026-08-15T19:19:32.957684+00:00",
+      "source": "benchmark runner"
+    }
+  }
+}

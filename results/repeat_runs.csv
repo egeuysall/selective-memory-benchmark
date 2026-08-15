@@ -1,0 +1,7 @@
+Run,Approach,Correct,Incomplete,Incorrect,Accuracy,Wall seconds,RAG full support,RAG partial support,RAG no support,RAG at least one,Engine,Top K
+run-1,Large context,24,6,0,0.8000,166.960,,,,,codex,5
+run-1,Traditional TF-IDF RAG,22,7,1,0.7333,141.827,23,5,2,28,codex,5
+run-1,Selective memory,25,4,1,0.8333,245.610,,,,,codex,5
+run-2,Large context,22,8,0,0.7333,216.349,,,,,codex,5
+run-2,Traditional TF-IDF RAG,20,9,1,0.6667,200.947,23,5,2,28,codex,5
+run-2,Selective memory,22,7,1,0.7333,211.230,,,,,codex,5

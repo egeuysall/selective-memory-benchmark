@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="700" viewBox="0 0 1200 700" role="img" aria-labelledby="chart-title chart-description">
+<title id="chart-title">RAG retrieval coverage</title>
+<desc id="chart-description">Bar chart of full, partial, and no supporting-event coverage in the top-five TF-IDF RAG context for 30 questions. At least one supporting event was retrieved for 28 questions.</desc>
+<style>
+  text { font-family: Geist, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; fill: #111; }
+  .mono { font-family: Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .eyebrow { font-size: 12px; letter-spacing: 1.4px; fill: #666; }
+  .title { font-size: 34px; font-weight: 600; letter-spacing: -1.4px; }
+  .subtitle { font-size: 14px; fill: #666; }
+  .axis-title { font-size: 12px; fill: #666; }
+  .tick { font-size: 12px; fill: #666; }
+  .label { font-size: 14px; font-weight: 600; }
+  .detail { font-size: 12px; fill: #666; }
+  .note { font-size: 12px; fill: #666; }
+  .grid { stroke: #eaeaea; stroke-width: 1; }
+  .axis { stroke: #111; stroke-width: 1.2; }
+  .leader { stroke: #999; stroke-width: 1; fill: none; }
+  .mark { stroke: #111; stroke-width: 2; }
+  .mark.filled { fill: #111; }
+  .mark.open { fill: #fff; }
+  .hairline { stroke: #111; stroke-width: 1; }
+  .bar.dark { fill: #111; }
+  .bar.mid { fill: #777; }
+  .bar.open { fill: #fff; stroke: #111; stroke-width: 2; }
+  .box { fill: #fff; stroke: #111; stroke-width: 1.2; }
+  .arrow { stroke: #777; stroke-width: 1.5; fill: none; }
+</style>
+
+<rect width="1200" height="700" fill="#fff" />
+<text class="eyebrow" x="84.0" y="60.0" text-anchor="start">RECALLBENCH</text><text class="title" x="84.0" y="104.0" text-anchor="start">RAG retrieval coverage</text><text class="subtitle" x="84.0" y="130.0" text-anchor="start">Top-five TF-IDF retrieval / 30 questions / retrieval quality is separate from answer correctness</text><line class="hairline" x1="116" y1="152" x2="1124" y2="152" /><line class="grid" x1="116" y1="500.0" x2="1124" y2="500.0" /><text class="tick mono" x="100.0" y="504.0" text-anchor="end">0</text><line class="grid" x1="116" y1="393.3" x2="1124" y2="393.3" /><text class="tick mono" x="100.0" y="397.3" text-anchor="end">10</text><line class="grid" x1="116" y1="286.7" x2="1124" y2="286.7" /><text class="tick mono" x="100.0" y="290.7" text-anchor="end">20</text><line class="grid" x1="116" y1="180.0" x2="1124" y2="180.0" /><text class="tick mono" x="100.0" y="184.0" text-anchor="end">30</text><line class="axis" x1="116" y1="180" x2="116" y2="500" /><line class="axis" x1="116" y1="500" x2="1124" y2="500" /><text class="axis-title" x="116.0" y="166.0" text-anchor="start">Questions</text><rect class="bar dark" x="210" y="254.7" width="140" height="245.3" /><text class="label mono" x="280.0" y="238.7" text-anchor="middle">23/30 / 76.7%</text><text class="label" x="280.0" y="530.0" text-anchor="middle">Full support</text><rect class="bar mid" x="550" y="446.7" width="140" height="53.3" /><text class="label mono" x="620.0" y="430.7" text-anchor="middle">5/30 / 16.7%</text><text class="label" x="620.0" y="530.0" text-anchor="middle">Partial support</text><rect class="bar open" x="890" y="478.7" width="140" height="21.3" /><text class="label mono" x="960.0" y="462.7" text-anchor="middle">2/30 / 6.7%</text><text class="label" x="960.0" y="530.0" text-anchor="middle">No support</text><text class="note mono" x="1124.0" y="610.0" text-anchor="end">At least one supporting event retrieved: 28/30 / 93.3%</text><text class="note" x="1124.0" y="634.0" text-anchor="end">Full, partial, and no-support categories are mutually exclusive; the at-least-one figure is a separate rollup.</text>
+</svg>

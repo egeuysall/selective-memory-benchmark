@@ -4,12 +4,24 @@
 from __future__ import annotations
 
 import csv
+import hashlib
+import json
+import sys
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 RESULTS = ROOT / "results"
+AUDIT_SOURCE = RESULTS / "week7_audit_source.json"
+AUDIT_INPUTS = (
+    RESULTS / "week6_large_context_results.csv",
+    RESULTS / "week6_rag_results.csv",
+    RESULTS / "week6_selective_memory_results.csv",
+    RESULTS / "week6_large_raw.json",
+    RESULTS / "week6_rag_raw.json",
+    RESULTS / "week6_selective_raw.json",
+)
 
 CONDITIONS = {
     "Large context": ("week6_large_context_results.csv", "AI Answer"),
@@ -17,8 +29,9 @@ CONDITIONS = {
     "Selective memory": ("week6_selective_memory_results.csv", "Selective-Memory Answer"),
 }
 
-# These are the only rows that the keyword rubric did not label Correct. The
-# audit preserves the raw labels and records every human override explicitly.
+# The audit preserves the raw labels and records every human override
+# explicitly, including false positives that the keyword rubric labeled
+# Correct.
 DECISIONS = {
     ("Large context", "Q16"): (
         "Incorrect",
@@ -125,6 +138,21 @@ DECISIONS = {
         "Keyword-rubric false negative",
         "It states the incomplete keyboard-only coverage and both current delayed targets; the resolved-blocker wording is not an outdated deadline claim.",
     ),
+    ("Large context", "Q29"): (
+        "Partially correct",
+        "Irrelevant-information overinclusion",
+        "It names the draft demo checklist and expired sprint review, but adds unrelated temporary fixtures and the rejected desktop-only guided-path mockup.",
+    ),
+    ("Selective memory", "Q16"): (
+        "Partially correct",
+        "Multi-owner history",
+        "It names legacy accessibility cleanup but substitutes terminal draft recovery and the static HTML QA gate for privacy-safe learning analytics.",
+    ),
+    ("Selective memory", "Q29"): (
+        "Partially correct",
+        "Irrelevant-information overinclusion",
+        "It names the draft demo checklist and expired sprint review, but adds unrelated temporary fixtures, a recovery experiment, and a duplicate analytics issue.",
+    ),
 }
 
 
@@ -138,6 +166,17 @@ def write_csv(path: Path, rows: list[dict[str, str]]) -> None:
         writer = csv.DictWriter(handle, fieldnames=list(rows[0]), lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
+
+
+def write_audit_source() -> None:
+    source = {
+        "description": "Hashes of the saved Week 6 replay inputs used for the Week 7 manual audit.",
+        "files": {
+            str(path.relative_to(ROOT)): hashlib.sha256(path.read_bytes()).hexdigest()
+            for path in AUDIT_INPUTS
+        },
+    }
+    AUDIT_SOURCE.write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8")
 
 
 def main() -> None:
@@ -156,16 +195,16 @@ def main() -> None:
             result = results[approach][question_id]
             automated = result["Correct/Incorrect"]
             decision = DECISIONS.get((approach, question_id))
-            if automated == "Correct":
+            if decision is not None:
+                label, error_type, reason = decision
+                review_status = "Adjudicated from saved answer"
+                signoff = "Pending independent human confirmation"
+            elif automated == "Correct":
                 label, error_type, reason = "Correct", "None", "Automated label was Correct; no override was needed."
                 review_status = "Automated-correct row"
                 signoff = "Not required for initial audit"
             else:
-                if decision is None:
-                    raise AssertionError(f"Missing audit decision for {approach} {question_id}")
-                label, error_type, reason = decision
-                review_status = "Adjudicated from saved answer"
-                signoff = "Pending independent human confirmation"
+                raise AssertionError(f"Missing audit decision for {approach} {question_id}")
 
             final_rows.append({
                 "Question ID": question_id,
@@ -183,7 +222,7 @@ def main() -> None:
                 "Review Reason": reason,
                 "Independent Sign-off": signoff,
             })
-            if automated != "Correct":
+            if automated != "Correct" or decision is not None:
                 review_rows.append({
                     "Question ID": question_id,
                     "Approach": approach,
@@ -228,7 +267,8 @@ def main() -> None:
         "",
         "This is the publication-facing score for the saved Week 6 live replay.",
         "The original automated keyword labels remain in the Week 6 CSVs; this",
-        "audited table records the manual adjudication of every non-Correct row.",
+        "audited table records every automated non-Correct row plus three",
+        "automated-correct false positives found during independent review.",
         "The headline score counts only `Correct` as correct and does not combine",
         "accuracy, token cost, or time into a subjective composite.",
         "",
@@ -245,25 +285,33 @@ def main() -> None:
     summary_lines += [
         "",
         "The reconciled final manuscript numbers are therefore **large context",
-        "27/30 (90.0%)**, **traditional TF-IDF RAG 24/30 (80.0%)**, and",
-        "**selective memory 29/30 (96.7%)**. The older 24/22/26 replay is",
+        "26/30 (86.7%)**, **traditional TF-IDF RAG 24/30 (80.0%)**, and",
+        "**selective memory 27/30 (90.0%)**. The older 24/22/26 replay is",
         "historical only; the automated labels for the current replay are retained",
         "as 23/21/25 for auditability.",
         "",
         "## Automated versus audited labels",
         "",
-        "| Approach | Automated correct | Audited correct | Rows promoted after review |",
-        "|---|---:|---:|---:|",
+        "| Approach | Automated correct | Audited correct | Promoted | Downgraded | Rows changed |",
+        "|---|---:|---:|---:|---:|---:|",
     ]
     for approach in CONDITIONS:
         auto = count(approach, "Automated Label", "Correct")
         audited = count(approach, "Manual Label", "Correct")
-        summary_lines.append(f"| {approach} | {auto}/30 | {audited}/30 | {audited - auto} |")
+        promoted = sum(
+            row["Automated Label"] != "Correct" and row["Manual Label"] == "Correct"
+            for row in by_approach[approach]
+        )
+        downgraded = sum(
+            row["Automated Label"] == "Correct" and row["Manual Label"] != "Correct"
+            for row in by_approach[approach]
+        )
+        summary_lines.append(f"| {approach} | {auto}/30 | {audited}/30 | {promoted} | {downgraded} | {promoted + downgraded} |")
     summary_lines += [
         "",
-        "Promotions are wording-level false negatives or semantically complete",
-        "answers identified during the manual audit; they are not hidden changes",
-        "to the saved model answers.",
+        "The audit records both wording-level false negatives promoted after review",
+        "and keyword-rubric false positives downgraded for missing or overinclusive",
+        "content. These are labels applied to the saved answers, not changes to them.",
         "",
         "## Where selective memory helped",
         "",
@@ -313,6 +361,43 @@ def main() -> None:
         "5/30, and none for 2/30. Retrieval coverage and answer correctness remain",
         "separate measures.",
         "",
+        "## Short manuscript summary",
+        "",
+        "Selective memory performed best with 27/30 correct answers (90.0%),",
+        "followed by large context at 26/30 (86.7%) and traditional TF-IDF RAG",
+        "at 24/30 (80.0%). RAG made the most non-Correct responses when partial",
+        "answers are counted, while selective memory made zero canceled-scope",
+        "errors, one event-provenance error, one multi-owner partial, and one",
+        "irrelevant-information partial. The result supports selective",
+        "memory as a promising way to preserve current facts and filter obsolete",
+        "information, but the single replay and manual audit limit generalization.",
+        "",
+        "## Publication figures and tables",
+        "",
+        "- [Figure 1: Benchmark workflow](../visual_benchmark/workflow.svg)",
+        "- [Figure 2: Audited accuracy](../visual_benchmark/benchmark.svg)",
+        "- [Figure 3: Audited error categories](../visual_benchmark/error_categories.svg)",
+        "- [Figure 4: RAG retrieval coverage](../visual_benchmark/rag_retrieval_coverage.svg)",
+        "- [Figure 5: Automated efficiency tradeoff](../visual_benchmark/efficiency_tradeoff.svg)",
+        "- [Table 1: Example benchmark questions](table1_example_questions.md)",
+        "- [Table 2: Audited failure cases](table2_failure_cases.md)",
+        "- [Figure captions](figure_captions.md)",
+        "- [Related-work notes](../RELATED_WORK_NOTES.md)",
+        "",
+        "Figure 2 is the main manuscript result. Figure 5 is secondary and uses",
+        "automated accuracy only; its token-cost axis is an estimated proxy, not",
+        "billable USD.",
+        "",
+        "## Audit limitation",
+        "",
+        "The automated keyword rubric both undercounted some semantically complete",
+        "answers and allowed three overinclusive or incorrect false positives.",
+        "Manual review promoted 4 large-context rows, 3 RAG rows, and 4",
+        "selective-memory rows, while downgrading 1 large-context row and 2",
+        "selective-memory rows. This improves fairness but introduces reviewer",
+        "subjectivity. Independent human sign-off is still required before",
+        "manuscript submission.",
+        "",
         "## Reproduce",
         "",
         "```bash",
@@ -320,16 +405,17 @@ def main() -> None:
         "python3 visual_benchmark/build_report.py --check",
         "```",
         "",
-        "The visual benchmark is [the Vercel-style SVG](../visual_benchmark/benchmark.svg).",
-        "Its price comparison is an estimated token-cost proxy because the Codex",
-        "replay did not expose billable USD or a model price schedule.",
-        "",
-        "Independent human sign-off is still required before manuscript submission",
-        "because this audit is a single reviewer pass over one stochastic replay.",
+        "The audit script regenerates the scoring CSVs, this summary, five SVG",
+        "figures, two manuscript tables, and figure captions from the saved replay.",
         "",
     ]
     (RESULTS / "week7_summary.md").write_text("\n".join(summary_lines), encoding="utf-8")
-    print("Wrote week7_final_scoring.csv, week7_manual_review.csv, and week7_summary.md")
+    write_audit_source()
+    sys.path.insert(0, str(ROOT))
+    from visual_benchmark.build_report import write_artifacts
+
+    write_artifacts()
+    print("Wrote Week 7 scoring files, summary, five SVG figures, and two manuscript tables")
     print("Selective-only audited wins:", ", ".join(selective_wins))
 
 

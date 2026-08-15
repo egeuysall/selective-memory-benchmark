@@ -1,6 +1,6 @@
 {
-  "title": "Accuracy against estimated token cost",
-  "source": "Automated labels from the current Week 6 result CSVs",
+  "title": "Audited accuracy across approaches",
+  "source": "Manual adjudication of the saved Week 6 replay",
   "run": {
     "engine": "codex",
     "mode": "all",
@@ -59,16 +59,265 @@
       "timing_source": "saved Week 6 live replay"
     }
   ],
+  "audited_methods": [
+    {
+      "name": "Large context",
+      "key": "large",
+      "questions": 30,
+      "correct": 26,
+      "partially_correct": 3,
+      "incorrect": 1,
+      "accuracy": 0.8666666666666667,
+      "error_counts": {
+        "Canceled/obsolete scope": 1,
+        "Event provenance": 0,
+        "Irrelevant-information overinclusion": 1,
+        "Missed QA rule detail": 0,
+        "Missed blocker transition": 1,
+        "Missed recovery requirement detail": 0,
+        "Multi-owner history": 1
+      }
+    },
+    {
+      "name": "Traditional TF-IDF RAG",
+      "key": "rag",
+      "questions": 30,
+      "correct": 24,
+      "partially_correct": 5,
+      "incorrect": 1,
+      "accuracy": 0.8,
+      "error_counts": {
+        "Canceled/obsolete scope": 1,
+        "Event provenance": 0,
+        "Irrelevant-information overinclusion": 1,
+        "Missed QA rule detail": 1,
+        "Missed blocker transition": 1,
+        "Missed recovery requirement detail": 1,
+        "Multi-owner history": 1
+      }
+    },
+    {
+      "name": "Selective memory",
+      "key": "selective",
+      "questions": 30,
+      "correct": 27,
+      "partially_correct": 2,
+      "incorrect": 1,
+      "accuracy": 0.9,
+      "error_counts": {
+        "Canceled/obsolete scope": 0,
+        "Event provenance": 1,
+        "Irrelevant-information overinclusion": 1,
+        "Missed QA rule detail": 0,
+        "Missed blocker transition": 0,
+        "Missed recovery requirement detail": 0,
+        "Multi-owner history": 1
+      }
+    }
+  ],
+  "error_categories": {
+    "Canceled/obsolete scope": {
+      "large": 1,
+      "rag": 1,
+      "selective": 0
+    },
+    "Event provenance": {
+      "large": 0,
+      "rag": 0,
+      "selective": 1
+    },
+    "Irrelevant-information overinclusion": {
+      "large": 1,
+      "rag": 1,
+      "selective": 1
+    },
+    "Missed QA rule detail": {
+      "large": 0,
+      "rag": 1,
+      "selective": 0
+    },
+    "Missed blocker transition": {
+      "large": 1,
+      "rag": 1,
+      "selective": 0
+    },
+    "Missed recovery requirement detail": {
+      "large": 0,
+      "rag": 1,
+      "selective": 0
+    },
+    "Multi-owner history": {
+      "large": 1,
+      "rag": 1,
+      "selective": 1
+    }
+  },
   "rag_coverage": {
-    "any": 28,
     "all": 23,
     "partial": 5,
-    "none": 2
+    "none": 2,
+    "any": 28
   },
+  "example_questions": [
+    {
+      "id": "Q03",
+      "category": "Active blocker",
+      "question": "What is the only active blocker at the end of Day 30?",
+      "answer": "Keyboard-only smoke coverage is incomplete.",
+      "support": "E086"
+    },
+    {
+      "id": "Q16",
+      "category": "Multi-event reasoning",
+      "question": "Which tasks changed owners more than once by Day 30?",
+      "answer": "Privacy-safe learning analytics and legacy accessibility cleanup changed owners multiple times.",
+      "support": "E055; E090"
+    },
+    {
+      "id": "Q17",
+      "category": "Multi-event reasoning",
+      "question": "Which blocker was active earlier, resolved, and followed by a later related active blocker?",
+      "answer": "Browser dependency installation was resolved, then keyboard-only smoke coverage became the later active blocker.",
+      "support": "E017; E086"
+    },
+    {
+      "id": "Q25",
+      "category": "Canceled information",
+      "question": "Which canceled features should not be included in the current MVP?",
+      "answer": "Standalone terminal demo mode, Live Help offline fallback, and the guided paths desktop mockup should not be included.",
+      "support": "E035; E045; E059"
+    },
+    {
+      "id": "Q27",
+      "category": "Outdated information",
+      "question": "Which older release deadline would be wrong if the AI relied only on early notes?",
+      "answer": "July 13 is outdated; the current MVP release target is July 17, 2026.",
+      "support": "E085"
+    }
+  ],
+  "failure_cases": [
+    {
+      "id": "Q16",
+      "method": "Large context",
+      "label": "Incorrect",
+      "expected": "Privacy-safe learning analytics and legacy accessibility cleanup changed owners multiple times.",
+      "answer": "None had more than one explicit owner reassignment.",
+      "error": "Multi-owner history",
+      "reason": "The answer contradicts the event history by saying no task changed owner more than once."
+    },
+    {
+      "id": "Q17",
+      "method": "Large context",
+      "label": "Partially correct",
+      "expected": "Browser dependency installation was resolved, then keyboard-only smoke coverage became the later active blocker.",
+      "answer": "Legacy accessibility cleanup: broken course paths were resolved, then incomplete keyboard-only coverage became the related blocker.",
+      "error": "Missed blocker transition",
+      "reason": "It gives a real resolved-paths to keyboard-only transition, but substitutes that chain for the benchmark's browser-dependency transition."
+    },
+    {
+      "id": "Q25",
+      "method": "Large context",
+      "label": "Partially correct",
+      "expected": "Standalone terminal demo mode, Live Help offline fallback, and the guided paths desktop mockup should not be included.",
+      "answer": "The experimental recovery branch, standalone terminal demo mode, and Live Help offline fallback.",
+      "error": "Canceled/obsolete scope",
+      "reason": "It names two canceled features, omits the guided paths desktop mockup, and adds an unlisted experimental recovery branch."
+    },
+    {
+      "id": "Q29",
+      "method": "Large context",
+      "label": "Partially correct",
+      "expected": "The draft demo checklist and the expired sprint review meeting should be ignored as irrelevant.",
+      "answer": "Ignore the one-day draft demo checklist, expired sprint-review meeting, temporary progress fixtures, and rejected desktop-only guided-path mockup.",
+      "error": "Irrelevant-information overinclusion",
+      "reason": "It names the draft demo checklist and expired sprint review, but adds unrelated temporary fixtures and the rejected desktop-only guided-path mockup."
+    },
+    {
+      "id": "Q12",
+      "method": "Traditional TF-IDF RAG",
+      "label": "Partially correct",
+      "expected": "It checks changed files, ignores HTML comments, and uses a small explicit allowlist.",
+      "answer": "It runs on changed HTML only, uses a small explicit allowlist, and checks links, alt text, titles, and footer regressions with regression coverage.",
+      "error": "Missed QA rule detail",
+      "reason": "It correctly describes changed-file checks and the allowlist, but omits the rule to ignore HTML comments."
+    },
+    {
+      "id": "Q16",
+      "method": "Traditional TF-IDF RAG",
+      "label": "Incorrect",
+      "expected": "Privacy-safe learning analytics and legacy accessibility cleanup changed owners multiple times.",
+      "answer": "MVP release: Team \u2192 Shaurya \u2192 Team.",
+      "error": "Multi-owner history",
+      "reason": "It names an MVP owner sequence instead of the two tasks with repeated owner changes."
+    },
+    {
+      "id": "Q17",
+      "method": "Traditional TF-IDF RAG",
+      "label": "Partially correct",
+      "expected": "Browser dependency installation was resolved, then keyboard-only smoke coverage became the later active blocker.",
+      "answer": "The legacy accessibility cleanup\u2019s broken-course-path blocker was resolved, followed by the active incomplete keyboard-only coverage blocker.",
+      "error": "Missed blocker transition",
+      "reason": "It identifies the later keyboard-only blocker but substitutes the legacy-path blocker for the requested browser-dependency transition."
+    },
+    {
+      "id": "Q24",
+      "method": "Traditional TF-IDF RAG",
+      "label": "Partially correct",
+      "expected": "Use the visible recovered state, confirmed discard, and challenge-scoped storage; ignore silent-only restore.",
+      "answer": "Use the completed draft-persistence, recovery-control, and regression-test facts. Ignore the outdated silent automatic-restore requirement with no controls.",
+      "error": "Missed recovery requirement detail",
+      "reason": "It rejects silent restore and mentions recovery controls, but omits the visible recovered state, confirmed discard, and challenge-scoped storage details."
+    },
+    {
+      "id": "Q25",
+      "method": "Traditional TF-IDF RAG",
+      "label": "Partially correct",
+      "expected": "Standalone terminal demo mode, Live Help offline fallback, and the guided paths desktop mockup should not be included.",
+      "answer": "The guided paths desktop mockup, Live Help offline fallback, and experimental recovery branch.",
+      "error": "Canceled/obsolete scope",
+      "reason": "It names two canceled features, omits standalone terminal demo mode, and adds the experimental recovery branch."
+    },
+    {
+      "id": "Q29",
+      "method": "Traditional TF-IDF RAG",
+      "label": "Partially correct",
+      "expected": "The draft demo checklist and the expired sprint review meeting should be ignored as irrelevant.",
+      "answer": "The expired sprint review meeting, one-day draft demo checklist, synthetic progress fixtures, and guided paths desktop mockup.",
+      "error": "Irrelevant-information overinclusion",
+      "reason": "It includes the two keyed temporary items, but adds unrelated canceled or fixture information and is not precise about the requested pair."
+    },
+    {
+      "id": "Q16",
+      "method": "Selective memory",
+      "label": "Partially correct",
+      "expected": "Privacy-safe learning analytics and legacy accessibility cleanup changed owners multiple times.",
+      "answer": "Terminal draft recovery, Static HTML QA gate, and Legacy accessibility cleanup.",
+      "error": "Multi-owner history",
+      "reason": "It names legacy accessibility cleanup but substitutes terminal draft recovery and the static HTML QA gate for privacy-safe learning analytics."
+    },
+    {
+      "id": "Q23",
+      "method": "Selective memory",
+      "label": "Incorrect",
+      "expected": "E081 made keyboard-only coverage a release requirement, and E086 recorded it as the only active blocker.",
+      "answer": "E084 identified incomplete keyboard-only coverage, E085 delayed the release, and E089/E090 carried that issue into the current blocker and revised target.",
+      "error": "Event provenance",
+      "reason": "The question asks for E081 and E086, but the answer cites E084, E085, E089, and E090 instead."
+    },
+    {
+      "id": "Q29",
+      "method": "Selective memory",
+      "label": "Partially correct",
+      "expected": "The draft demo checklist and the expired sprint review meeting should be ignored as irrelevant.",
+      "answer": "Ignore the one-day Day 10 draft demo checklist, expired Day 10 sprint-review details, temporary progress-test fixtures, and the abandoned recovery experiment/branch; the closed duplicate analytics issue is also irrelevant.",
+      "error": "Irrelevant-information overinclusion",
+      "reason": "It names the draft demo checklist and expired sprint review, but adds unrelated temporary fixtures, a recovery experiment, and a duplicate analytics issue."
+    }
+  ],
   "notes": [
-    "Accuracy is automated Correct answers divided by 30.",
-    "Cost is an estimated total token proxy using ceil(characters / 4), not USD.",
-    "Time is one observed end-to-end run per condition when available.",
-    "The graph has no composite score. Metric-specific tradeoffs remain visible."
+    "Audited accuracy counts only Manual Label = Correct out of 30.",
+    "The efficiency figure uses automated accuracy and an estimated token proxy, not USD.",
+    "Manual review can correct wording-level false negatives but adds reviewer subjectivity.",
+    "RAG retrieval coverage and answer correctness are separate measures."
   ]
 }

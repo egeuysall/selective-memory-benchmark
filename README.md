@@ -31,16 +31,22 @@ No private project data, credentials, or contact details are included.
 
 ## Submission
 
-- [Complete Week 4–6 deliverables](DELIVERABLES.md)
 - [Public Week 3 Google Sheet](https://docs.google.com/spreadsheets/d/e/2PACX-1vShzbDGNay0SFVU8jsFeOO9Xr_NNcNiKUxvRHrRnYnJBZkybYBQs2o0X3mJe8akU0riTyxe6lF2_Exh/pubhtml)
-- [Week 6 context and task record](RESEARCH_PROJECT_WEEK6_CONTEXT.md)
 - [Recorded Week 6 comparison results](results/week6_summary.md)
-- [Week 6 Asana submission packet](WEEK6_ASANA_SUBMISSION.md)
 - [Week 6 efficiency comparison](results/week6_efficiency.md)
 - [Week 7 audited scoring and analysis](results/week7_summary.md)
 - [Week 7 final scoring CSV](results/week7_final_scoring.csv)
-- [Vercel-style visual benchmark](visual_benchmark/benchmark.svg)
-- [Publication readiness and paper-writing guide](PUBLICATION_READINESS_AND_PAPER_GUIDE.md)
+- [Week 7 example-question table](results/table1_example_questions.md)
+- [Week 7 failure-case table](results/table2_failure_cases.md)
+- [Week 7 figure captions](results/figure_captions.md)
+- [Independent repetition summary](results/repeat_run_summary.md)
+- [Publication preparation guide](PUBLICATION_PREP.md)
+- [Related-work notes](RELATED_WORK_NOTES.md)
+- [Week 7 audited accuracy figure](visual_benchmark/benchmark.svg)
+- [Week 7 workflow figure](visual_benchmark/workflow.svg)
+- [Week 7 error-category figure](visual_benchmark/error_categories.svg)
+- [Week 7 RAG retrieval-coverage figure](visual_benchmark/rag_retrieval_coverage.svg)
+- [Week 7 secondary efficiency figure](visual_benchmark/efficiency_tradeoff.svg)
 
 ## Run locally
 
@@ -51,6 +57,8 @@ Requirements: Python 3.11 or newer and an authenticated
 python3 src/benchmark.py validate
 python3 -m unittest discover -s tests -v
 python3 src/benchmark.py run --mode all --engine codex --top-k 5
+python3 src/week7_audit.py
+python3 visual_benchmark/build_report.py --check
 ```
 
 The final command makes three model calls: large context, RAG, and selective
@@ -82,10 +90,11 @@ replay without changing the original model answers.
 The original Week 4–5 run answered 15/15 questions correctly for both
 conditions. The current timed Week 6 replay's automated keyword labels are
 23/30 (76.7%) for large context, 21/30 (70.0%) for RAG, and 25/30 (83.3%) for
-selective memory. After manually reviewing every non-Correct automated row,
-the publication-facing score is 27/30 (90.0%), 24/30 (80.0%), and 29/30
-(96.7%), respectively. The audited table is the canonical Week 7 score; the
-original CSV files preserve the automated labels for auditability. RAG included
+selective memory. After manual review of all automated non-Correct rows and
+three automated-correct false positives, the publication-facing score is
+26/30 (86.7%), 24/30 (80.0%), and 27/30 (90.0%), respectively. The audited
+table is the canonical Week 7 score; the original CSV files preserve the
+automated labels for auditability. RAG included
 at least one current supporting event for 28/30 questions and the full
 supporting set for 23/30. Selective memory used 18.1% fewer estimated total
 tokens than RAG, but the one timed replay was slower end-to-end (217.326
@@ -107,9 +116,19 @@ exposed.
 - `results/week6_efficiency.md`
 - `results/week6_large_raw.json`, `results/week6_rag_raw.json`, and `results/week6_selective_raw.json`
 - `results/week7_final_scoring.csv` and `results/week7_manual_review.csv`
+- `results/week7_audit_source.json`
 - `results/week7_summary.md`
-- `visual_benchmark/benchmark.svg` and `visual_benchmark/benchmark_snapshot.json`
-- `PUBLICATION_READINESS_AND_PAPER_GUIDE.md`
+- `results/table1_example_questions.md` and `results/table2_failure_cases.md`
+- `results/figure_captions.md`
+- `results/repeat_runs.csv` and `results/repeat_run_summary.md`
+- `results/repeat_runs_raw/`
+- `visual_benchmark/benchmark.svg`: audited accuracy main figure
+- `visual_benchmark/workflow.svg`: benchmark workflow
+- `visual_benchmark/error_categories.svg`: audited error comparison
+- `visual_benchmark/rag_retrieval_coverage.svg`: retrieval coverage
+- `visual_benchmark/efficiency_tradeoff.svg`: automated secondary tradeoff
+- `visual_benchmark/benchmark_snapshot.json`: source data for all figures
+- `PUBLICATION_PREP.md`: manuscript-ready section drafts and handoff checklist
 
 The standalone visual report is rebuilt with:
 
@@ -119,12 +138,23 @@ python3 visual_benchmark/build_report.py
 python3 visual_benchmark/build_report.py --check
 ```
 
-`src/benchmark.py run --mode all` now writes the timing manifest and regenerates
-the SVG automatically after the three result files are saved.
+`src/benchmark.py run --mode all` writes the timing manifest. If the automated
+replay changes, the publication audit becomes stale and visual regeneration is
+skipped until `python3 src/week7_audit.py` is run. This prevents new automated
+results from being mixed with an old manual audit.
 
-It uses one inline SVG with direct labels, follows the supplied
-[Vercel design guidance](https://vercel.com/design.md), and does not add a
-charting dependency or a composite score.
+To run two isolated automated stability repetitions without replacing the
+saved replay:
+
+```bash
+python3 src/repeat_benchmark.py --runs 2 --engine codex --top-k 5
+```
+
+The audited accuracy figure is the main result. The efficiency figure is
+explicitly labeled automated accuracy only and uses an estimated token proxy,
+not billable USD. The figures use one inline SVG each, follow the supplied
+[Vercel design guidance](https://vercel.com/design.md), and add no charting
+dependency or composite score.
 
 ## Student explanation
 

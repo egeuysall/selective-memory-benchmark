@@ -8,9 +8,9 @@ latency SLA or a repeated-trial estimate.
 
 | Approach | Prompt chars | Input proxy* | Answer chars | Output proxy* | Total proxy* | Wall time | Audited accuracy |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| Large context | 34,103 | 8,526 | 2,236 | 559 | 9,085 | 150.057 s | 27/30 (90.0%) |
+| Large context | 34,103 | 8,526 | 2,236 | 559 | 9,085 | 150.057 s | 26/30 (86.7%) |
 | Traditional TF-IDF RAG | 58,503 | 14,626 | 2,440 | 610 | 15,236 | 108.809 s | 24/30 (80.0%) |
-| Selective memory | 47,380 | 11,845 | 2,556 | 639 | 12,484 | 217.326 s | 29/30 (96.7%) |
+| Selective memory | 47,380 | 11,845 | 2,556 | 639 | 12,484 | 217.326 s | 27/30 (90.0%) |
 
 *The token proxy is `ceil(character_count / 4)`. It is a transparent size
 estimate, not billable token usage. The local Codex runner did not expose an
@@ -27,7 +27,7 @@ invoice or a model price schedule, so exact USD is intentionally not asserted.
 | Estimated total tokens* | 15,236 | 12,484 | -2,752 (-18.1%) |
 | End-to-end wall time | 108.809 s | 217.326 s | +108.517 s (+99.7%); 2.0x slower |
 | Automated correct answers | 21/30 | 25/30 | +4 answers; +13.3 percentage points |
-| Audited correct answers | 24/30 | 29/30 | +5 answers; +16.7 percentage points |
+| Audited correct answers | 24/30 | 27/30 | +3 answers; +10.0 percentage points |
 
 The metric-specific conclusion is: selective memory was more accurate and had
 a lower token-cost proxy in this replay, while traditional RAG was faster.
