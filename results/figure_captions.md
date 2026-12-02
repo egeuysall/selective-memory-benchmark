@@ -4,9 +4,9 @@
 
 The benchmark transforms 90 project events into 30 evaluation questions, tests large-context prompting, TF-IDF RAG, and selective memory, then applies automated scoring followed by manual audit.
 
-## Figure 2. Audited accuracy across approaches
+## Figure 2. Three-run automated accuracy
 
-Publication-facing accuracy after manual review of the saved Week 6 replay. Large context achieved 26/30 (86.7%), traditional TF-IDF RAG achieved 24/30 (80.0%), and selective memory achieved 27/30 (90.0%).
+Automated accuracy across the saved replay and two fresh repetitions. Large context ranged from 76.7% to 86.7% and averaged 82.2% (SD 4.2 percentage points), traditional TF-IDF RAG ranged from 70.0% to 73.3% and averaged 71.1% (SD 1.6 percentage points), and selective memory ranged from 80.0% to 90.0% and averaged 84.4% (SD 4.2 percentage points). The repeated runs used the same model, dataset, prompts, and keyword rubric and were not manually audited.
 
 ## Figure 3. Audited error categories by approach
 
@@ -20,4 +20,4 @@ Top-five TF-IDF retrieval coverage across 30 questions. The retriever returned a
 
 Secondary efficiency figure. Accuracy is based on automated scoring before manual audit. Token cost is estimated using characters divided by four and does not represent exact billable cost. Each point includes one observed wall time from the saved replay. This figure should be interpreted separately from the publication-facing manually audited results.
 
-Source: saved Week 6 result CSVs, Week 7 manual audit, and benchmark_run_metrics.json.
+Source: saved Week 6 result CSVs, two fresh repeat runs, Week 7 manual audit, and benchmark_run_metrics.json.

@@ -375,7 +375,7 @@ def main() -> None:
         "## Publication figures and tables",
         "",
         "- [Figure 1: Benchmark workflow](../visual_benchmark/workflow.svg)",
-        "- [Figure 2: Audited accuracy](../visual_benchmark/benchmark.svg)",
+        "- [Figure 2: Three-run automated accuracy](../visual_benchmark/benchmark.svg)",
         "- [Figure 3: Audited error categories](../visual_benchmark/error_categories.svg)",
         "- [Figure 4: RAG retrieval coverage](../visual_benchmark/rag_retrieval_coverage.svg)",
         "- [Figure 5: Automated efficiency tradeoff](../visual_benchmark/efficiency_tradeoff.svg)",

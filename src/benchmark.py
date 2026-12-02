@@ -199,12 +199,13 @@ def selective_memory_prompt(
     return f"{prompt_header()}\n{instructions}\n\nSELECTIVE MEMORY:\n{facts}\n\nQUESTIONS:\n{asks}"
 
 
-def run_codex(prompt: str, raw_name: str) -> dict[str, str]:
+def run_codex(prompt: str, raw_name: str, model: str) -> dict[str, str]:
     RESULTS.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as output:
         output_path = Path(output.name)
     command = [
         "codex", "exec", "--ephemeral", "--sandbox", "read-only",
+        "--model", model,
         "--skip-git-repo-check", "--output-schema", str(SCHEMA),
         "--output-last-message", str(output_path), "-",
     ]
@@ -404,7 +405,9 @@ def validate() -> None:
     print("Validated 90 events, 30 questions, memory rows, event references, and TF-IDF retrieval.")
 
 
-def write_run_metrics(engine: str, top_k: int, mode: str, timings: dict[str, float]) -> None:
+def write_run_metrics(
+    engine: str, model: str, top_k: int, mode: str, timings: dict[str, float]
+) -> None:
     existing = {}
     if RUN_METRICS.exists():
         existing = json.loads(RUN_METRICS.read_text(encoding="utf-8"))
@@ -421,6 +424,7 @@ def write_run_metrics(engine: str, top_k: int, mode: str, timings: dict[str, flo
     RUN_METRICS.write_text(json.dumps({
         "recorded_at": recorded_at,
         "engine": engine,
+        "model": model,
         "mode": mode,
         "top_k": top_k,
         "conditions": conditions,
@@ -438,7 +442,7 @@ def generate_visual_benchmark() -> None:
         print(f"Skipped publication figures: {error}", file=sys.stderr)
 
 
-def run(mode: str, engine: str, top_k: int) -> None:
+def run(mode: str, engine: str, top_k: int, model: str) -> None:
     events = read_csv(DATA / "project_updates.csv")
     questions = read_csv(DATA / "evaluation_questions.csv")
     current_state = read_csv(DATA / "day30_current_state.csv")
@@ -453,7 +457,7 @@ def run(mode: str, engine: str, top_k: int) -> None:
         answers = (
             {row["Question ID"]: row["Correct Answer"] for row in questions}
             if engine == "oracle"
-            else run_codex(large_context_prompt(events, questions), "week6_large_raw.json")
+            else run_codex(large_context_prompt(events, questions), "week6_large_raw.json", model)
         )
         require_answer_ids(questions, answers)
         large_rows = result_rows(questions, answers, condition="large")
@@ -469,7 +473,7 @@ def run(mode: str, engine: str, top_k: int) -> None:
         answers = (
             {row["Question ID"]: row["Correct Answer"] for row in questions}
             if engine == "oracle"
-            else run_codex(rag_prompt(questions, contexts), "week6_rag_raw.json")
+            else run_codex(rag_prompt(questions, contexts), "week6_rag_raw.json", model)
         )
         require_answer_ids(questions, answers)
         rag_rows = result_rows(questions, answers, contexts, condition="rag")
@@ -489,7 +493,7 @@ def run(mode: str, engine: str, top_k: int) -> None:
         answers = (
             {row["Question ID"]: row["Correct Answer"] for row in questions}
             if engine == "oracle"
-            else run_codex(selective_memory_prompt(questions, memory), "week6_selective_raw.json")
+            else run_codex(selective_memory_prompt(questions, memory), "week6_selective_raw.json", model)
         )
         require_answer_ids(questions, answers)
         selective_rows = result_rows(questions, answers, condition="selective")
@@ -503,7 +507,7 @@ def run(mode: str, engine: str, top_k: int) -> None:
     if large_rows is not None and rag_rows is not None and selective_rows is not None:
         write_summary(large_rows, rag_rows, selective_rows)
     if timings:
-        write_run_metrics(engine, top_k, mode, timings)
+        write_run_metrics(engine, model, top_k, mode, timings)
         generate_visual_benchmark()
 
 
@@ -514,12 +518,13 @@ def main() -> None:
     run_parser = subparsers.add_parser("run")
     run_parser.add_argument("--mode", choices=("large", "rag", "selective", "all"), default="all")
     run_parser.add_argument("--engine", choices=("codex", "oracle"), default="codex")
+    run_parser.add_argument("--model", default="gpt-5.6-sol")
     run_parser.add_argument("--top-k", type=int, choices=range(3, 6), default=5)
     args = parser.parse_args()
     if args.command == "validate":
         validate()
     else:
-        run(args.mode, args.engine, args.top_k)
+        run(args.mode, args.engine, args.top_k, args.model)
 
 
 if __name__ == "__main__":

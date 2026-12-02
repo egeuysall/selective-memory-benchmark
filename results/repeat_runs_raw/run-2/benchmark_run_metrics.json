@@ -1,28 +1,29 @@
 {
-  "recorded_at": "2026-08-15T19:19:32.957684+00:00",
+  "recorded_at": "2026-10-28T00:44:32.951665+00:00",
   "engine": "codex",
+  "model": "gpt-5.6-sol",
   "mode": "all",
   "top_k": 5,
   "conditions": {
     "large": {
-      "wall_seconds": 216.349,
+      "wall_seconds": 19.712,
       "engine": "codex",
       "top_k": 5,
-      "recorded_at": "2026-08-15T19:19:32.957684+00:00",
+      "recorded_at": "2026-10-28T00:44:32.951665+00:00",
       "source": "benchmark runner"
     },
     "rag": {
-      "wall_seconds": 200.947,
+      "wall_seconds": 33.474,
       "engine": "codex",
       "top_k": 5,
-      "recorded_at": "2026-08-15T19:19:32.957684+00:00",
+      "recorded_at": "2026-10-28T00:44:32.951665+00:00",
       "source": "benchmark runner"
     },
     "selective": {
-      "wall_seconds": 211.23,
+      "wall_seconds": 23.879,
       "engine": "codex",
       "top_k": 5,
-      "recorded_at": "2026-08-15T19:19:32.957684+00:00",
+      "recorded_at": "2026-10-28T00:44:32.951665+00:00",
       "source": "benchmark runner"
     }
   }

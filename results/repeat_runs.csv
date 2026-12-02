@@ -1,7 +1,7 @@
-Run,Approach,Correct,Incomplete,Incorrect,Accuracy,Wall seconds,RAG full support,RAG partial support,RAG no support,RAG at least one,Engine,Top K
-run-1,Large context,24,6,0,0.8000,166.960,,,,,codex,5
-run-1,Traditional TF-IDF RAG,22,7,1,0.7333,141.827,23,5,2,28,codex,5
-run-1,Selective memory,25,4,1,0.8333,245.610,,,,,codex,5
-run-2,Large context,22,8,0,0.7333,216.349,,,,,codex,5
-run-2,Traditional TF-IDF RAG,20,9,1,0.6667,200.947,23,5,2,28,codex,5
-run-2,Selective memory,22,7,1,0.7333,211.230,,,,,codex,5
+Run,Approach,Correct,Incomplete,Incorrect,Accuracy,Wall seconds,RAG full support,RAG partial support,RAG no support,RAG at least one,Engine,Model,Top K
+run-1,Large context,26,3,1,0.8667,28.014,,,,,codex,gpt-5.6-sol,5
+run-1,Traditional TF-IDF RAG,21,8,1,0.7000,18.409,23,5,2,28,codex,gpt-5.6-sol,5
+run-1,Selective memory,27,2,1,0.9000,23.698,,,,,codex,gpt-5.6-sol,5
+run-2,Large context,25,4,1,0.8333,19.712,,,,,codex,gpt-5.6-sol,5
+run-2,Traditional TF-IDF RAG,22,7,1,0.7333,33.474,23,5,2,28,codex,gpt-5.6-sol,5
+run-2,Selective memory,24,4,2,0.8000,23.879,,,,,codex,gpt-5.6-sol,5

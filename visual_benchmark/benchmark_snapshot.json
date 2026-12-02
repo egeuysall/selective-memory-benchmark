@@ -1,6 +1,6 @@
 {
-  "title": "Audited accuracy across approaches",
-  "source": "Manual adjudication of the saved Week 6 replay",
+  "title": "Three-run automated accuracy",
+  "source": "Automated scoring across the saved replay and two fresh repetitions",
   "run": {
     "engine": "codex",
     "mode": "all",
@@ -59,6 +59,55 @@
       "timing_source": "saved Week 6 live replay"
     }
   ],
+  "repeat_validation": {
+    "run_labels": [
+      "Saved replay",
+      "Repeat 1",
+      "Repeat 2"
+    ],
+    "model": "gpt-5.6-sol",
+    "methods": [
+      {
+        "name": "Large context",
+        "key": "large",
+        "run_accuracies": [
+          0.7666666666666667,
+          0.8666666666666667,
+          0.8333333333333334
+        ],
+        "best_accuracy": 0.8666666666666667,
+        "mean_accuracy": 0.8222222222222223,
+        "worst_accuracy": 0.7666666666666667,
+        "sd_percentage_points": 4.157397096415489
+      },
+      {
+        "name": "Traditional TF-IDF RAG",
+        "key": "rag",
+        "run_accuracies": [
+          0.7,
+          0.7,
+          0.7333333333333333
+        ],
+        "best_accuracy": 0.7333333333333333,
+        "mean_accuracy": 0.7111111111111111,
+        "worst_accuracy": 0.7,
+        "sd_percentage_points": 1.5713484026367721
+      },
+      {
+        "name": "Selective memory",
+        "key": "selective",
+        "run_accuracies": [
+          0.8333333333333334,
+          0.9,
+          0.8
+        ],
+        "best_accuracy": 0.9,
+        "mean_accuracy": 0.8444444444444444,
+        "worst_accuracy": 0.8,
+        "sd_percentage_points": 4.157397096415489
+      }
+    ]
+  },
   "audited_methods": [
     {
       "name": "Large context",
@@ -316,6 +365,8 @@
   ],
   "notes": [
     "Audited accuracy counts only Manual Label = Correct out of 30.",
+    "Three-run accuracy uses the saved replay plus two fresh automated repetitions.",
+    "Repeated runs use the same model, dataset, prompts, and keyword rubric; they were not manually audited.",
     "The efficiency figure uses automated accuracy and an estimated token proxy, not USD.",
     "Manual review can correct wording-level false negatives but adds reviewer subjectivity.",
     "RAG retrieval coverage and answer correctness are separate measures."

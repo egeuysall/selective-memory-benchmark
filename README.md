@@ -42,7 +42,7 @@ No private project data, credentials, or contact details are included.
 - [Independent repetition summary](results/repeat_run_summary.md)
 - [Publication preparation guide](PUBLICATION_PREP.md)
 - [Related-work notes](RELATED_WORK_NOTES.md)
-- [Week 7 audited accuracy figure](visual_benchmark/benchmark.svg)
+- [Three-run automated accuracy figure](visual_benchmark/benchmark.svg)
 - [Week 7 workflow figure](visual_benchmark/workflow.svg)
 - [Week 7 error-category figure](visual_benchmark/error_categories.svg)
 - [Week 7 RAG retrieval-coverage figure](visual_benchmark/rag_retrieval_coverage.svg)
@@ -122,7 +122,7 @@ exposed.
 - `results/figure_captions.md`
 - `results/repeat_runs.csv` and `results/repeat_run_summary.md`
 - `results/repeat_runs_raw/`
-- `visual_benchmark/benchmark.svg`: audited accuracy main figure
+- `visual_benchmark/benchmark.svg`: three-run automated accuracy main figure
 - `visual_benchmark/workflow.svg`: benchmark workflow
 - `visual_benchmark/error_categories.svg`: audited error comparison
 - `visual_benchmark/rag_retrieval_coverage.svg`: retrieval coverage

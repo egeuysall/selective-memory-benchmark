@@ -1,18 +1,18 @@
 # RecallBench Results
 
-The large-context baseline answered 22/30 questions
-correctly. The TF-IDF RAG baseline answered 20/30 correctly
+The large-context baseline answered 25/30 questions
+correctly. The TF-IDF RAG baseline answered 22/30 correctly
 with the top five retrieved updates per question. Selective memory answered
-22/30 correctly from the generated memory
+24/30 correctly from the generated memory
 table.
 
 The top-five retrieval contained at least one supporting event for 28/30 questions and the full supporting event set for 23/30. RAG answer correctness is scored separately from retrieval coverage.
 
 | Approach | Correct | Incomplete | Incorrect | Accuracy |
 |---|---:|---:|---:|---:|
-| Large context | 22 | 8 | 0 | 73.3% |
-| TF-IDF RAG | 20 | 9 | 1 | 66.7% |
-| Selective memory | 22 | 7 | 1 | 73.3% |
+| Large context | 25 | 4 | 1 | 83.3% |
+| TF-IDF RAG | 22 | 7 | 1 | 73.3% |
+| Selective memory | 24 | 4 | 2 | 80.0% |
 
 The comparison tests whether smaller retrieved contexts reduce conflict or
 instead omit the newer event needed to replace an older fact. Automated labels

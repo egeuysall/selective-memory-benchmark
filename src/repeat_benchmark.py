@@ -26,7 +26,7 @@ def score(rows: list[dict[str, str]]) -> tuple[int, int, int]:
     return tuple(sum(row["Correct/Incorrect"] == label for row in rows) for label in ("Correct", "Incomplete", "Incorrect"))
 
 
-def run_repeat(run_id: str, engine: str, top_k: int) -> list[dict[str, str]]:
+def run_repeat(run_id: str, engine: str, model: str, top_k: int) -> list[dict[str, str]]:
     with tempfile.TemporaryDirectory(prefix=f"recallbench-{run_id}-") as temp_name:
         temp_root = Path(temp_name)
         temp_results = temp_root / "results"
@@ -41,7 +41,7 @@ def run_repeat(run_id: str, engine: str, top_k: int) -> list[dict[str, str]]:
         benchmark.RUN_METRICS = temp_metrics
         benchmark.generate_visual_benchmark = lambda: None
         try:
-            benchmark.run("all", engine, top_k)
+            benchmark.run("all", engine, top_k, model)
             saved_raw = RAW_RESULTS / run_id
             saved_raw.parent.mkdir(parents=True, exist_ok=True)
             shutil.copytree(temp_results, saved_raw, dirs_exist_ok=True)
@@ -73,6 +73,7 @@ def run_repeat(run_id: str, engine: str, top_k: int) -> list[dict[str, str]]:
             "RAG no support": "",
             "RAG at least one": "",
             "Engine": engine,
+            "Model": model,
             "Top K": str(top_k),
         }
         if approach == "Traditional TF-IDF RAG":
@@ -86,7 +87,7 @@ def run_repeat(run_id: str, engine: str, top_k: int) -> list[dict[str, str]]:
     return records
 
 
-def write_summary(records: list[dict[str, str]], runs: int, engine: str, top_k: int) -> None:
+def write_summary(records: list[dict[str, str]], runs: int, engine: str, model: str, top_k: int) -> None:
     fields = list(records[0])
     with (RESULTS / "repeat_runs.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=fields, lineterminator="\n")
@@ -98,7 +99,7 @@ def write_summary(records: list[dict[str, str]], runs: int, engine: str, top_k: 
     lines = [
         "# Independent benchmark repetitions",
         "",
-        f"Recorded {runs} isolated automated repetitions with engine `{engine}` and top-k `{top_k}`.",
+        f"Recorded {runs} isolated automated repetitions with engine `{engine}`, model `{model}`, and top-k `{top_k}`.",
         "The saved Week 6 replay and its Week 7 manual audit are unchanged.",
         "These repetitions are a stability check, not replacement publication scores.",
         "",
@@ -145,14 +146,15 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--runs", type=int, choices=range(1, 6), default=2)
     parser.add_argument("--engine", choices=("codex", "oracle"), default="codex")
+    parser.add_argument("--model", default="gpt-5.6-sol")
     parser.add_argument("--top-k", type=int, choices=range(3, 6), default=5)
     args = parser.parse_args()
     records = []
     for number in range(1, args.runs + 1):
         run_id = f"run-{number}"
         print(f"Running {run_id} with {args.engine}...")
-        records.extend(run_repeat(run_id, args.engine, args.top_k))
-    write_summary(records, args.runs, args.engine, args.top_k)
+        records.extend(run_repeat(run_id, args.engine, args.model, args.top_k))
+    write_summary(records, args.runs, args.engine, args.model, args.top_k)
     print(f"Wrote {RESULTS / 'repeat_runs.csv'} and {RESULTS / 'repeat_run_summary.md'}")
 
 

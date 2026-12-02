@@ -36,6 +36,7 @@ ERROR_CATEGORIES = (
 EXAMPLE_QUESTION_IDS = ("Q03", "Q16", "Q17", "Q25", "Q27")
 RUN_METRICS = RESULTS / "benchmark_run_metrics.json"
 AUDITED_RESULTS = RESULTS / "week7_final_scoring.csv"
+REPEAT_RESULTS = RESULTS / "repeat_runs.csv"
 AUDIT_SOURCE = RESULTS / "week7_audit_source.json"
 AUDIT_INPUTS = (
     RESULTS / "week6_large_context_results.csv",
@@ -76,6 +77,46 @@ def load_metrics() -> dict:
 
 def pct(correct: int, total: int) -> str:
     return f"{correct / total * 100:.1f}%"
+
+
+def load_repeat_validation() -> dict:
+    saved_accuracy = {}
+    for name, _, result_name, *_ in CONDITIONS:
+        rows = read_csv(RESULTS / result_name)
+        saved_accuracy[name] = sum(row["Correct/Incorrect"] == "Correct" for row in rows) / len(rows)
+
+    repeat_rows = read_csv(REPEAT_RESULTS)
+    runs = sorted({row["Run"] for row in repeat_rows}, key=lambda value: int(value.split("-")[-1]))
+    models = {row["Model"] for row in repeat_rows}
+    if len(models) != 1 or len(runs) != 2:
+        raise ValueError("repeat_runs.csv must contain two runs from one model")
+
+    methods = []
+    for name, key, *_ in CONDITIONS:
+        values = [saved_accuracy[name]]
+        for run in runs:
+            rows = [row for row in repeat_rows if row["Run"] == run and row["Approach"] == name]
+            if len(rows) != 1:
+                raise ValueError(f"expected one {name} row for {run}")
+            row = rows[0]
+            total = sum(int(row[field]) for field in ("Correct", "Incomplete", "Incorrect"))
+            values.append(int(row["Correct"]) / total)
+        mean = sum(values) / len(values)
+        standard_deviation = math.sqrt(sum((value - mean) ** 2 for value in values) / len(values))
+        methods.append({
+            "name": name,
+            "key": key,
+            "run_accuracies": values,
+            "best_accuracy": max(values),
+            "mean_accuracy": mean,
+            "worst_accuracy": min(values),
+            "sd_percentage_points": standard_deviation * 100,
+        })
+    return {
+        "run_labels": ["Saved replay", *[run.replace("run-", "Repeat ") for run in runs]],
+        "model": next(iter(models)),
+        "methods": methods,
+    }
 
 
 def time_text(seconds: float | None) -> str:
@@ -243,8 +284,8 @@ def load_snapshot() -> dict:
         if row["Manual Label"] != "Correct"
     ]
     snapshot = {
-        "title": "Audited accuracy across approaches",
-        "source": "Manual adjudication of the saved Week 6 replay",
+        "title": "Three-run automated accuracy",
+        "source": "Automated scoring across the saved replay and two fresh repetitions",
         "run": {
             "engine": metrics.get("engine", "unknown"),
             "mode": metrics.get("mode", "unknown"),
@@ -254,6 +295,7 @@ def load_snapshot() -> dict:
             "questions": len(questions),
         },
         "methods": automated,
+        "repeat_validation": load_repeat_validation(),
         "audited_methods": audited,
         "error_categories": {
             category: {method["key"]: method["error_counts"][category] for method in audited}
@@ -264,6 +306,8 @@ def load_snapshot() -> dict:
         "failure_cases": failure_cases,
         "notes": [
             "Audited accuracy counts only Manual Label = Correct out of 30.",
+            "Three-run accuracy uses the saved replay plus two fresh automated repetitions.",
+            "Repeated runs use the same model, dataset, prompts, and keyword rubric; they were not manually audited.",
             "The efficiency figure uses automated accuracy and an estimated token proxy, not USD.",
             "Manual review can correct wording-level false negatives but adds reviewer subjectivity.",
             "RAG retrieval coverage and answer correctness are separate measures.",
@@ -277,6 +321,10 @@ def validate_snapshot(snapshot: dict) -> None:
     assert snapshot["run"]["events"] == 90
     assert snapshot["run"]["questions"] == 30
     assert len(snapshot["methods"]) == 3
+    repeat_validation = snapshot["repeat_validation"]
+    assert repeat_validation["run_labels"] == ["Saved replay", "Repeat 1", "Repeat 2"]
+    assert len(repeat_validation["methods"]) == 3
+    assert all(len(method["run_accuracies"]) == 3 for method in repeat_validation["methods"])
     assert len(snapshot["audited_methods"]) == 3
     assert [method["correct"] for method in snapshot["audited_methods"]] == [26, 24, 27]
     assert snapshot["rag_coverage"] == {"all": 23, "partial": 5, "none": 2, "any": 28}
@@ -286,18 +334,23 @@ def validate_snapshot(snapshot: dict) -> None:
     assert all(method["total_token_proxy"] > 0 for method in snapshot["methods"])
 
 
-def render_audited_accuracy(snapshot: dict) -> str:
+def render_repeat_accuracy(snapshot: dict) -> str:
     width, height = 1200, 720
-    left, right, top, bottom = 116, 76, 174, 520
+    left, right, top, bottom = 116, 76, 202, 520
     plot_h = bottom - top
-    methods = snapshot["audited_methods"]
+    methods = snapshot["repeat_validation"]["methods"]
     positions = [280, 620, 960]
     body = "".join([
         text(84, 60, "RECALLBENCH", "eyebrow"),
-        text(84, 104, "Audited accuracy across approaches", "title"),
-        text(84, 130, "Manual audit / 90 saved responses / 30 questions / publication-facing score", "subtitle"),
+        text(84, 104, "Three-run automated accuracy", "title"),
+        text(84, 130, "Best / average / worst across 3 isolated runs / 30 questions per approach", "subtitle"),
         f'<line class="hairline" x1="{left}" y1="152" x2="{width - right}" y2="152" />',
     ])
+    legend = (("dark", "Best"), ("mid", "Average"), ("open", "Worst"))
+    for index, (bar_class, label) in enumerate(legend):
+        x = 760 + index * 112
+        body += f'<rect class="bar {bar_class}" x="{x}" y="166" width="18" height="12" />'
+        body += text(x + 28, 177, label, "detail")
     for tick in (0, 25, 50, 75, 100):
         y = bottom - plot_h * tick / 100
         body += f'<line class="grid" x1="{left}" y1="{y:.1f}" x2="{width - right}" y2="{y:.1f}" />'
@@ -307,18 +360,20 @@ def render_audited_accuracy(snapshot: dict) -> str:
     body += text(left, top - 14, "Accuracy", "axis-title")
     for index, method in enumerate(methods):
         x = positions[index]
-        value = method["accuracy"] * 100
-        y = bottom - plot_h * method["accuracy"]
-        bar_class = ("dark", "mid", "open")[index]
-        body += f'<rect class="bar {bar_class}" x="{x - 70}" y="{y:.1f}" width="140" height="{bottom - y:.1f}" />'
-        body += text(x, y - 16, f"{method['correct']}/30 / {value:.1f}%", "label mono", "middle")
+        values = (method["best_accuracy"], method["mean_accuracy"], method["worst_accuracy"])
+        for bar_index, value in enumerate(values):
+            bar_x = x + (-56, 0, 56)[bar_index]
+            y = bottom - plot_h * value
+            bar_class = ("dark", "mid", "open")[bar_index]
+            body += f'<rect class="bar {bar_class}" x="{bar_x - 22}" y="{y:.1f}" width="44" height="{bottom - y:.1f}" />'
+            body += text(bar_x, y - 12, f"{value * 100:.1f}%", "detail mono", "middle")
         body += text(x, bottom + 30, method["name"].replace("Traditional TF-IDF ", "TF-IDF "), "label", "middle")
-        body += text(x, bottom + 51, f"{method['partially_correct']} partial / {method['incorrect']} incorrect", "detail mono", "middle")
-    body += text(width - right, 632, "Main results figure. Manual labels replace automated keyword labels after review.", "note", "end")
-    body += text(width - right, 654, "Correct = audited Manual Label of Correct / 30. No composite score is used.", "note mono", "end")
+        body += text(x, bottom + 51, f"average {method['mean_accuracy'] * 100:.1f}% / SD {method['sd_percentage_points']:.1f} pp", "detail mono", "middle")
+    body += text(width - right, 632, "Automated keyword scoring / saved replay + 2 fresh repeats / 30 questions each.", "note", "end")
+    body += text(width - right, 654, "Best, average, and worst show run-to-run accuracy; repeats were not manually audited.", "note mono", "end")
     return svg_document(
         snapshot["title"],
-        "Bar chart of manually audited correct answers for large context, TF-IDF RAG, and selective memory. Scores are 27 out of 30, 24 out of 30, and 29 out of 30.",
+        "Grouped bar chart of best, average, and worst automated accuracy across the saved replay and two fresh repetitions for large context, TF-IDF RAG, and selective memory.",
         width,
         height,
         body,
@@ -556,9 +611,9 @@ def write_captions(snapshot: dict) -> None:
         "",
         "The benchmark transforms 90 project events into 30 evaluation questions, tests large-context prompting, TF-IDF RAG, and selective memory, then applies automated scoring followed by manual audit.",
         "",
-        "## Figure 2. Audited accuracy across approaches",
+        "## Figure 2. Three-run automated accuracy",
         "",
-        "Publication-facing accuracy after manual review of the saved Week 6 replay. Large context achieved 26/30 (86.7%), traditional TF-IDF RAG achieved 24/30 (80.0%), and selective memory achieved 27/30 (90.0%).",
+        "Automated accuracy across the saved replay and two fresh repetitions. Large context ranged from 76.7% to 86.7% and averaged 82.2% (SD 4.2 percentage points), traditional TF-IDF RAG ranged from 70.0% to 73.3% and averaged 71.1% (SD 1.6 percentage points), and selective memory ranged from 80.0% to 90.0% and averaged 84.4% (SD 4.2 percentage points). The repeated runs used the same model, dataset, prompts, and keyword rubric and were not manually audited.",
         "",
         "## Figure 3. Audited error categories by approach",
         "",
@@ -572,7 +627,7 @@ def write_captions(snapshot: dict) -> None:
         "",
         "Secondary efficiency figure. Accuracy is based on automated scoring before manual audit. Token cost is estimated using characters divided by four and does not represent exact billable cost. Each point includes one observed wall time from the saved replay. This figure should be interpreted separately from the publication-facing manually audited results.",
         "",
-        "Source: saved Week 6 result CSVs, Week 7 manual audit, and benchmark_run_metrics.json.",
+        "Source: saved Week 6 result CSVs, two fresh repeat runs, Week 7 manual audit, and benchmark_run_metrics.json.",
         "",
     ]
     (RESULTS / "figure_captions.md").write_text("\n".join(captions), encoding="utf-8")
@@ -580,7 +635,7 @@ def write_captions(snapshot: dict) -> None:
 
 def build_artifacts(snapshot: dict) -> dict[str, str]:
     return {
-        "benchmark.svg": render_audited_accuracy(snapshot),
+        "benchmark.svg": render_repeat_accuracy(snapshot),
         "workflow.svg": render_workflow(snapshot),
         "error_categories.svg": render_error_categories(snapshot),
         "rag_retrieval_coverage.svg": render_rag_coverage(snapshot),
@@ -602,7 +657,7 @@ def validate_artifacts(artifacts: dict[str, str]) -> None:
         assert svg.count("<desc") == 1, name
         assert "<html" not in svg.lower(), name
         assert "\u2014" not in svg, name
-    assert "Audited accuracy across approaches" in artifacts["benchmark.svg"]
+    assert "Three-run automated accuracy" in artifacts["benchmark.svg"]
     assert "Automated accuracy only" in artifacts["efficiency_tradeoff.svg"]
 
 
@@ -619,7 +674,7 @@ def validate_on_disk(snapshot: dict, artifacts: dict[str, str]) -> None:
     captions = (RESULTS / "figure_captions.md").read_text(encoding="utf-8")
     assert "| Question ID | Question type | Question | Correct answer | Supporting event IDs |" in table1
     assert f"All {len(snapshot['failure_cases'])} non-Correct rows" in table2
-    assert "Figure 2. Audited accuracy across approaches" in captions
+    assert "Figure 2. Three-run automated accuracy" in captions
 
 
 def write_artifacts() -> dict:
